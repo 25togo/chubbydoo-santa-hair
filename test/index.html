@@ -121,7 +121,7 @@ const S=window.SHAPES;
 // ---------- 版本設定（build_public.py 會替換）----------
 const MODE='test';  // live＝正式版（只在活動期間開放、有 GA）；test＝測試版（隨時可玩）
 const LIVE=MODE==='live';
-// 活動期間（台北時間）：12/1（二）00:00 ～ 12/25（五）23:59
+// 活動期間（台北時間）：11/30（一）起（正式版不鎖開始） ～ 12/25（五）23:59
 const EV_START=Date.parse('2026-11-01T00:00:00+08:00'),EV_END=Date.parse('2026-12-26T00:00:00+08:00');
 const PAGE='https://www.beafoo.com/pages/santa-party';   // 官網上的遊戲分頁（下方有聖誕千層酥商品）
 const CAMP='xmas2026_santa_hair';
@@ -484,7 +484,7 @@ function scoreIt(){
 $('bDone').onclick=async()=>{
   if(!strokes.length&&!decos.length){const sb=$('sub');sb.textContent='老公公還沒打扮！先畫幾筆或加個裝飾';sb.style.color='#B3262E';setTimeout(()=>{sb.textContent='看看能得幾分？90 分以上有小禮物';sb.style.color=''},2200);return}
   if(mode!='draw')return;
-  sel=-1;render();const res=scoreIt();track('santa_done',{score:res.s});
+  sel=-1;render();const res=scoreIt();track('santa_done',{score:res.s});if(res.s>=90)track('santa_win',{score:res.s}); // santa_win：GA 沒登錄 score 欄位，另送一個事件才數得出 90 分人次（11/30）
   mode='real';$('bDone').disabled=true;lastScore=res.s;
   shot=mk(W);shot.getContext('2d').drawImage(cv,0,0);
   const cardP=makeCard();
