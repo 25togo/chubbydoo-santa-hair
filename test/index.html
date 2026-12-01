@@ -131,9 +131,17 @@ const CPX='OyU0MVtM';
 function cpCode(){try{const b=atob(CPX),x='chubbydoo';let o='';for(let i=0;i<b.length;i++)o+=String.fromCharCode(b.charCodeAt(i)^x.charCodeAt(i%x.length));return o}catch(e){return ''}}
 // 客人從哪個入口進來（Shopline 分頁會把網址參數轉給遊戲）
 const SRC=(()=>{const q=new URLSearchParams(location.search);return q.get('utm_source')||'direct'})();
-// 嵌在 Shopline 分頁裡時，iPhone／IG 內建瀏覽器不讓遊戲存 cookie → GA 會整個不送（12/1 發現 0 筆）
-// 存不了 _ga cookie 就把事件丟給外層官網頁，由官網的 GA 代記（外層語法元件要有接 cdsanta:'ev'）
-function track(n,p){const d=Object.assign({src:SRC},p||{});try{if(IN_FRAME&&!/(^|; )_ga=/.test(document.cookie)){parent.postMessage({cdsanta:'ev',n:n,p:d},'*');return}if(window.gtag)gtag('event',n,d)}catch(e){}}
+// 嵌在 Shopline 分頁裡時，遊戲事件一律丟給外層官網頁，由官網的 GA 記（12/1）：
+// 框框裡存不了 cookie（iPhone／IG）＋要跟官網同一趟才算得到「玩完去看商品」；外層語法元件會接 cdsanta:'ev'
+// Shopline 的 GA 設定掛在 groups:'ga4'，事件沒帶 send_to 就不會送（12/1 抓到）
+function track(n,p){const d=Object.assign({src:SRC},p||{});try{if(IN_FRAME){parent.postMessage({cdsanta:'ev',n:n,p:Object.assign({send_to:'G-7PZJ7L0BGY'},d)},'*');return}if(window.gtag)gtag('event',n,d)}catch(e){}}
+// 「還在玩」心跳：客人在框框裡操作時外層頁失焦，GA 會停止計時 → 有操作才每 10 秒回報一次專心時間（engagement_time_msec）
+// 只用被動監聽、不擋任何事件，不影響遊戲；15 秒沒動、切走、關掉就停
+(()=>{if(!IN_FRAME)return;let lastAct=0,lastBeat=Date.now();
+  const act=()=>{lastAct=Date.now()};
+  ['pointerdown','pointermove','touchstart','keydown','wheel'].forEach(t=>{try{window.addEventListener(t,act,{passive:true,capture:true})}catch(e){}});
+  setInterval(()=>{try{const now=Date.now(),ms=Math.min(now-lastBeat,10000);lastBeat=now;
+    if(document.visibilityState==='visible'&&now-lastAct<15000&&ms>500)track('santa_active',{engagement_time_msec:ms})}catch(e){}},10000)})();
 function goTop(u){try{if(IN_FRAME){window.top.location.href=u;return}}catch(e){}location.href=u}
 // 去看商品：在官網分頁裡就請外層捲到下方商品區；單獨開遊戲網址就跳官網分頁並捲到商品
 function goProducts(){if(IN_FRAME){try{parent.postMessage({cdsanta:'products'},'*')}catch(e){}}else goTop(PAGE+'?go=products&utm_source='+encodeURIComponent(SRC==='direct'?'santa_hair':SRC)+'&utm_medium=referral&utm_campaign='+CAMP)}
