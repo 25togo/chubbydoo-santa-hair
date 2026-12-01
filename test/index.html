@@ -131,7 +131,9 @@ const CPX='OyU0MVtM';
 function cpCode(){try{const b=atob(CPX),x='chubbydoo';let o='';for(let i=0;i<b.length;i++)o+=String.fromCharCode(b.charCodeAt(i)^x.charCodeAt(i%x.length));return o}catch(e){return ''}}
 // 客人從哪個入口進來（Shopline 分頁會把網址參數轉給遊戲）
 const SRC=(()=>{const q=new URLSearchParams(location.search);return q.get('utm_source')||'direct'})();
-function track(n,p){try{if(window.gtag)gtag('event',n,Object.assign({src:SRC},p||{}))}catch(e){}}
+// 嵌在 Shopline 分頁裡時，iPhone／IG 內建瀏覽器不讓遊戲存 cookie → GA 會整個不送（12/1 發現 0 筆）
+// 存不了 _ga cookie 就把事件丟給外層官網頁，由官網的 GA 代記（外層語法元件要有接 cdsanta:'ev'）
+function track(n,p){const d=Object.assign({src:SRC},p||{});try{if(IN_FRAME&&!/(^|; )_ga=/.test(document.cookie)){parent.postMessage({cdsanta:'ev',n:n,p:d},'*');return}if(window.gtag)gtag('event',n,d)}catch(e){}}
 function goTop(u){try{if(IN_FRAME){window.top.location.href=u;return}}catch(e){}location.href=u}
 // 去看商品：在官網分頁裡就請外層捲到下方商品區；單獨開遊戲網址就跳官網分頁並捲到商品
 function goProducts(){if(IN_FRAME){try{parent.postMessage({cdsanta:'products'},'*')}catch(e){}}else goTop(PAGE+'?go=products&utm_source='+encodeURIComponent(SRC==='direct'?'santa_hair':SRC)+'&utm_medium=referral&utm_campaign='+CAMP)}
